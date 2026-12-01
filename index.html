@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Coach Salle</title>
+<meta name="theme-color" content="#111317">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Coach Salle">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--bg:#111317;--card:#1b1e24;--card2:#23272f;--line:#2e333c;--txt:#eef0f3;--mut:#9aa1ab;--acc:#c6f24e;--acc2:#7cc4ff;--ok:#4ade80;--warn:#fbbf24}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+body{padding:calc(env(safe-area-inset-top) + 8px) 12px calc(env(safe-area-inset-bottom) + 84px)}
+h1{font-size:22px;margin:4px 0 10px}h2{font-size:18px;margin:18px 0 8px}h3{font-size:16px;margin:0}
+.mut{color:var(--mut);font-size:13px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+button,.btn{background:var(--card2);color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+button.pri{background:var(--acc);color:#111;border-color:var(--acc)}
+button.sm{padding:6px 10px;font-size:14px}
+input,select,textarea{background:#0d0f12;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit;font-size:16px;width:100%}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
+.seg{display:flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;border:0;background:transparent;padding:9px 4px}
+.seg button.on{background:var(--acc);color:#111}
+.sets{display:grid;grid-template-columns:28px 1fr 1fr;gap:6px;align-items:center;margin-top:8px}
+.sets input{text-align:center;padding:9px 4px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--card2);color:var(--mut)}
+.tag.up{background:#2a3a10;color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{border:1px solid var(--line);background:var(--card2);border-radius:99px;padding:7px 12px;font-size:14px;font-weight:500}
+.chip.on{background:var(--acc);color:#111;border-color:var(--acc)}
+.qty{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+.qty label{display:flex;align-items:center;gap:4px;font-size:13px;background:var(--card2);border-radius:8px;padding:4px 8px}
+.qty input{width:70px;padding:5px}
+nav{position:fixed;left:0;right:0;bottom:0;background:#0b0c0f;border-top:1px solid var(--line);display:flex;padding:6px 6px calc(env(safe-area-inset-bottom) + 6px)}
+nav button{flex:1;background:none;border:0;color:var(--mut);font-size:12px;padding:6px 2px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button b{font-size:22px}
+nav button.on{color:var(--acc)}
+.banner{background:#2a3a10;border:1px solid var(--acc);border-radius:14px;padding:12px;margin:6px 0 12px}
+.week{display:flex;gap:6px}
+.week div{flex:1;text-align:center;border-radius:10px;padding:8px 2px;background:var(--card2);font-size:13px}
+.week div.done{background:var(--ok);color:#06210f;font-weight:700}
+details summary{cursor:pointer;font-weight:700;list-style:none}
+details summary::-webkit-details-marker{display:none}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--acc);color:#111;padding:10px 16px;border-radius:99px;font-weight:700;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+.toast.show{opacity:1}
+a{color:var(--acc2)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<nav id="nav"></nav>
+<div class="toast" id="toast"></div>
+<script>
+// ---------- Programme (Bloc 1) ----------
+const yt = q => 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q + ' technique');
+const PROG = {
+  A:{nom:'A — Pecs & dos lourds + jambes', ex:[
+    {id:'dc',n:'Développé couché barre',s:4,r:'6-8',h:{Louis:'17 kg/côté',Jules:'17 kg/côté'}},
+    {id:'tv',n:'Tirage vertical prise large',s:4,r:'8-10',h:{Louis:'45',Jules:'45'}},
+    {id:'dih',n:'Développé incliné haltères',s:3,r:'8-12',h:{Louis:'16',Jules:'18'}},
+    {id:'rp',n:'Rowing poulie basse',s:3,r:'10-12',h:{Louis:'45',Jules:'45'}},
+    {id:'presse',n:'Presse à cuisses',s:3,r:'10-12'},
+    {id:'elh',n:'Élévations latérales haltères',s:3,r:'12-20',h:{Louis:'4',Jules:'4'}},
+    {id:'curl',n:'Curl biceps haltères',s:3,r:'8-12',h:{Louis:'12',Jules:'12'}},
+    {id:'etp',n:'Extension triceps poulie',s:3,r:'10-15'}]},
+  B:{nom:'B — Épaules & largeur + jambes arrière', ex:[
+    {id:'dib',n:'Développé incliné barre',s:4,r:'6-10'},
+    {id:'trac',n:'Tractions prise neutre',s:3,r:'max',bw:true,note:'Max de reps propres + 2 négatives (descente 4-5 s). 3×6 → prise classique'},
+    {id:'rh',n:'Rowing haltère un bras',s:3,r:'8-12'},
+    {id:'dep',n:'Développé épaules haltères assis',s:3,r:'8-12',h:{Louis:'10',Jules:'10'}},
+    {id:'rdl',n:'Soulevé de terre roumain haltères',s:3,r:'10-12'},
+    {id:'elp',n:'Élévations latérales poulie',s:3,r:'12-15'},
+    {id:'fp',n:'Face pull',s:3,r:'12-15'},
+    {id:'ci',n:'Curl incliné haltères',s:3,r:'10-12'},
+    {id:'eto',n:'Extension triceps au-dessus de la tête poulie',s:3,r:'10-15'}]},
+  C:{nom:'C — Perso (samedi, optionnelle)', perso:{
+    Louis:{info:'Choisis 5 exos, 3 × 10-15. Remplis seulement ceux que tu fais.',ex:[
+      {id:'ecp',n:'Écarté poulie / pec deck',s:3,r:'10-15'},
+      {id:'el4',n:'Élévations latérales',s:4,r:'15-20'},
+      {id:'ois',n:'Oiseau poulie / machine',s:3,r:'12-15'},
+      {id:'cm',n:'Curl marteau',s:3,r:'10-12'},
+      {id:'dips',n:'Dips assistés / barre au front',s:3,r:'10-12'},
+      {id:'crunch',n:'Crunch poulie',s:3,r:'12-15'},
+      {id:'rel',n:'Relevés de jambes',s:3,r:'10-15',bw:true},
+      {id:'libre',n:'Exercice libre (le kiff)',s:3,r:'8-15',libre:true}]},
+    Jules:{info:'Foot dans les 48 h ? Haut du corps seulement, ou repos. Remplis seulement ce que tu fais.',ex:[
+      {id:'el4',n:'Élévations latérales',s:4,r:'15-20'},
+      {id:'ois',n:'Oiseau poulie / machine',s:3,r:'12-15'},
+      {id:'cm',n:'Curl marteau',s:3,r:'10-12'},
+      {id:'etp',n:'Extension triceps poulie',s:3,r:'10-15'},
+      {id:'crunch',n:'Crunch poulie',s:3,r:'12-15'},
+      {id:'rel',n:'Relevés de jambes',s:3,r:'10-15',bw:true},
+      {id:'libre',n:'Exercice libre',s:3,r:'8-15',libre:true}]}}}
+};
+const exList = (t,u) => t==='C' ? PROG.C.perso[u].ex : PROG[t].ex;
+
+const FOOD = [
+  {cat:'Protéines',items:[['viande','🥩 Viande','g'],['poisson','🐟 Poisson','g'],['oeufs','🥚 Œufs','nb'],['laitage','🥛 Laitage/fromage',''],['whey','🥤 Whey','dose']]},
+  {cat:'Féculents',items:[['riz','🍚 Riz','g'],['pates','🍝 Pâtes','g'],['pdt','🥔 Pommes de terre','g'],['pain','🥖 Pain',''],['cereales','🥣 Céréales / avoine','']]},
+  {cat:'Le reste',items:[['legumes','🥦 Légumes',''],['fruits','🍌 Fruits',''],['gras','🥜 Oléagineux / huile',''],['sucre','🍫 Sucré',''],['fastfood','🍔 Fast-food','']]}
+];
+const MEALS = [['pdj','Petit-déj'],['dej','Déjeuner'],['col','Collation'],['din','Dîner']];
+const FOODNAME = Object.fromEntries(FOOD.flatMap(c=>c.items.map(i=>[i[0],i[1]])));
+
+// ---------- Données ----------
+const KEY='coachSalle.v1';
+const SEED = {Louis:[],Jules:[]};
+let S = JSON.parse(localStorage.getItem(KEY)||'null') || {user:null,sessions:{},meals:{},daily:{},mesures:[],exported:{}};
+const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+let tab='seance', curType=null, curDate=today(), mealDate=today();
+
+function today(d=new Date()){const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())}
+const fmtD = s => {const [y,m,d]=s.split('-');return d+'/'+m};
+const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+const monthKey = s => s.slice(0,7);
+const monthName = k => MOIS[+k.slice(5,7)-1]+' '+k.slice(0,4);
+const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800)}
+function defaultType(){const d=new Date().getDay();return d===4?'B':d===6||d===0?'C':'A'}
+function weekStart(ds){const d=new Date(ds+'T12:00');const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);return today(d)}
+
+// ---------- Séances ----------
+const sKey=(d,t)=>d+'_'+t;
+function lastPerf(exId, beforeKey){
+  const keys=Object.keys(S.sessions).filter(k=>k<beforeKey).sort().reverse();
+  for(const k of keys){const e=S.sessions[k].ex?.[exId];if(e&&e.sets?.some(x=>x.reps))return {date:k.slice(0,10),...e}}
+  return null;
+}
+const topRep = r => +(String(r).split('-')[1]||0);
+function readyToUp(perf, ex){ if(!perf||!topRep(ex.r)) return false; const done=perf.sets.filter(x=>x.reps); return done.length>=ex.s && done.every(x=>+x.reps>=topRep(ex.r)); }
+const perfStr = e => e.sets.filter(x=>x.reps).map(x=>(x.kg!==''&&x.kg!=null?x.kg+'×':'')+x.reps).join(', ');
+
+function renderSeance(){
+  if(!curType) curType=defaultType();
+  const k=sKey(curDate,curType); const ses=S.sessions[k]||{ex:{},done:false,note:''};
+  const ws=weekStart(curDate); const wk=['A','B','C'].map(t=>Object.keys(S.sessions).some(x=>x.endsWith('_'+t)&&S.sessions[x].done&&weekStart(x.slice(0,10))===ws));
+  const info = curType==='C'?PROG.C.perso[S.user].info:'';
+  let h=`<div class="row"><h1 class="sp">Séance</h1><input type="date" id="sd" value="${curDate}" style="width:auto"></div>
+  <div class="seg">${['A','B','C'].map(t=>`<button class="${t===curType?'on':''}" data-t="${t}">${t}</button>`).join('')}</div>
+  <div class="card"><div class="row"><b class="sp">Cette semaine</b><span class="mut">objectif : A + B</span></div>
+  <div class="week" style="margin-top:8px">${['A','B','C'].map((t,i)=>`<div class="${wk[i]?'done':''}">${wk[i]?'✓ ':''}${t}${t==='C'?' (opt.)':''}</div>`).join('')}</div></div>
+  <h2>${esc(PROG[curType].nom)}</h2>${info?`<p class="mut">${esc(info)}</p>`:''}`;
+  exList(curType,S.user).forEach(ex=>{
+    const e=ses.ex[ex.id]||{}; const lp=lastPerf(ex.id,k); const up=readyToUp(lp,ex);
+    const hint=(lp?lp.sets.find(x=>x.kg)?.kg:'')||ex.h?.[S.user]||'';
+    h+=`<div class="card"><div class="row"><h3 class="sp">${esc(ex.libre?(e.nom||ex.n):ex.n)}</h3><a href="${yt(ex.libre?(e.nom||'musculation'):ex.n)}" target="_blank" rel="noopener">🎥</a></div>
+    <div class="row mut" style="margin-top:4px"><span class="tag">${ex.s} × ${ex.r}</span>${up?'<span class="tag up">⬆️ monte la charge</span>':''}</div>
+    ${ex.note?`<div class="mut" style="margin-top:4px">${esc(ex.note)}</div>`:''}
+    ${lp?`<div class="mut" style="margin-top:4px">Dernière fois (${fmtD(lp.date)}) : ${esc(perfStr(lp))}</div>`:''}
+    ${ex.libre?`<input placeholder="Nom de l'exercice" data-nom="${ex.id}" value="${esc(e.nom||'')}" style="margin-top:6px">`:''}
+    <div class="sets"><span></span><span class="mut" style="text-align:center">${ex.bw?'lest/assist. kg':'kg'}</span><span class="mut" style="text-align:center">reps</span>
+    ${Array.from({length:ex.s},(_,i)=>{const st=(e.sets||[])[i]||{};return `<span class="mut">${i+1}</span>
+      <input inputmode="decimal" data-ex="${ex.id}" data-i="${i}" data-f="kg" value="${esc(st.kg??'')}" placeholder="${esc(hint)}">
+      <input inputmode="numeric" data-ex="${ex.id}" data-i="${i}" data-f="reps" value="${esc(st.reps??'')}" placeholder="${esc(ex.r)}">`}).join('')}</div></div>`;
+  });
+  h+=`<div class="card"><b>Notes (forme, sensations, douleurs)</b><textarea id="snote" rows="2" style="margin-top:6px">${esc(ses.note)}</textarea></div>
+  <button class="pri" id="sdone" style="width:100%;padding:14px">${ses.done?'✅ Séance faite (appuie pour annuler)':'✅ Marquer la séance comme faite'}</button>`;
+  // historique
+  const hist=Object.keys(S.sessions).filter(x=>S.sessions[x].done).sort().reverse().slice(0,8);
+  if(hist.length) h+=`<h2>Dernières séances</h2><div class="card">${hist.map(x=>`<div class="row"><span class="sp">${fmtD(x.slice(0,10))}</span><b>${x.slice(11)}</b></div>`).join('')}</div>`;
+  return h;
+}
+function bindSeance(){
+  const k=()=>sKey(curDate,curType);
+  const get=()=>S.sessions[k()]||(S.sessions[k()]={ex:{},done:false,note:''});
+  document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{curType=b.dataset.t;render()});
+  document.getElementById('sd').onchange=e=>{curDate=e.target.value||today();render()};
+  document.querySelectorAll('input[data-ex]').forEach(inp=>inp.oninput=()=>{
+    const s=get(); const e=s.ex[inp.dataset.ex]||(s.ex[inp.dataset.ex]={sets:[]});
+    const i=+inp.dataset.i; e.sets[i]=e.sets[i]||{}; e.sets[i][inp.dataset.f]=inp.value.replace(',','.'); save();
+  });
+  document.querySelectorAll('input[data-nom]').forEach(inp=>inp.oninput=()=>{const s=get();(s.ex[inp.dataset.nom]||(s.ex[inp.dataset.nom]={sets:[]})).nom=inp.value;save()});
+  document.getElementById('snote').oninput=e=>{get().note=e.target.value;save()};
+  document.getElementById('sdone').onclick=()=>{const s=get();s.done=!s.done;save();toast(s.done?'Séance validée 💪':'Séance décochée');render()};
+}
+
+// ---------- Repas ----------
+function protEstimate(day){
+  let p=0; const m=S.meals[day]||{};
+  for(const id in m){const x=m[id];const t=x.tags||{},q=x.qty||{};
+    if(t.viande)p+=(+q.viande||120)*0.25; if(t.poisson)p+=(+q.poisson||120)*0.22;
+    if(t.oeufs)p+=(+q.oeufs||2)*6.5; if(t.laitage)p+=8; if(t.whey)p+=(+q.whey||1)*24;
+    if(t.pates)p+=(+q.pates||250)*0.05; if(t.riz)p+=(+q.riz||250)*0.027; if(t.pain)p+=5; if(t.cereales)p+=6;}
+  return Math.round(p);
+}
+function renderRepas(){
+  const day=S.daily[mealDate]||{}; const m=S.meals[mealDate]||{};
+  let h=`<div class="row"><h1 class="sp">Repas</h1><input type="date" id="md" value="${mealDate}" style="width:auto"></div>
+  <div class="card"><div class="row"><label class="row sp"><input type="checkbox" id="crea" ${day.creatine?'checked':''}> Créatine prise</label></div>
+  <div class="row" style="margin-top:8px"><label class="sp">Poids du matin (kg)<input inputmode="decimal" id="pm" value="${esc(day.poids||'')}"></label>
+  <label class="sp">Sommeil (h)<input inputmode="decimal" id="sl" value="${esc(day.sommeil||'')}"></label></div></div>
+  <div class="card"><div class="row"><b class="sp">Protéines du jour (estimation)</b><b style="color:var(--acc)">≈ ${protEstimate(mealDate)} g</b></div><div class="mut">Objectif : ${S.user==='Louis'?'120-140 g':'≈ 1,8 g × ton poids'}. Mets les grammes si tu les connais, sinon une portion moyenne est comptée.</div></div>`;
+  MEALS.forEach(([id,lab])=>{const x=m[id]||{};const t=x.tags||{};const n=Object.values(t).filter(Boolean).length+(x.autre?1:0);
+    h+=`<details class="card" ${n||id==='dej'?'open':''}><summary><div class="row"><span class="sp">${lab}</span><span class="mut">${n?n+' coché(s)':'—'}</span></div></summary>`;
+    FOOD.forEach(c=>{h+=`<div class="mut" style="margin-top:8px">${c.cat}</div><div class="chips">${c.items.map(([fid,fl])=>`<button class="chip ${t[fid]?'on':''}" data-m="${id}" data-food="${fid}">${fl}</button>`).join('')}</div>`;
+      const qs=c.items.filter(([fid,,u])=>u&&t[fid]); if(qs.length) h+=`<div class="qty">${qs.map(([fid,fl,u])=>`<label>${fl.split(' ')[0]} <input inputmode="decimal" data-m="${id}" data-q="${fid}" value="${esc((x.qty||{})[fid]||'')}" placeholder="opt."> ${u}</label>`).join('')}</div>`;});
+    h+=`<input placeholder="Autre (ex : kebab, smoothie…)" data-m="${id}" data-autre value="${esc(x.autre||'')}" style="margin-top:6px"></details>`;});
+  return h;
+}
+function bindRepas(){
+  const d=()=>S.daily[mealDate]||(S.daily[mealDate]={});
+  const meal=id=>{const m=S.meals[mealDate]||(S.meals[mealDate]={});return m[id]||(m[id]={tags:{},qty:{},autre:''})};
+  document.getElementById('md').onchange=e=>{mealDate=e.target.value||today();render()};
+  document.getElementById('crea').onchange=e=>{d().creatine=e.target.checked;save()};
+  document.getElementById('pm').oninput=e=>{d().poids=e.target.value.replace(',','.');save()};
+  document.getElementById('sl').oninput=e=>{d().sommeil=e.target.value.replace(',','.');save()};
+  document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const x=meal(b.dataset.m);x.tags[b.dataset.food]=!x.tags[b.dataset.food];save();
+    const open=[...document.querySelectorAll('details')].map(e=>e.open);const y=scrollY;render();document.querySelectorAll('details').forEach((e,i)=>e.open=open[i]||e.open);scrollTo(0,y)});
+  document.querySelectorAll('input[data-q]').forEach(i=>i.oninput=()=>{meal(i.dataset.m).qty[i.dataset.q]=i.value.replace(',','.');save()});
+  document.querySelectorAll('input[data-autre]').forEach(i=>i.oninput=()=>{meal(i.dataset.m).autre=i.value;save()});
+}
+
+// ---------- Suivi ----------
+function records(){
+  const best={};
+  Object.keys(S.sessions).sort().forEach(k=>{const s=S.sessions[k];for(const id in s.ex){(s.ex[id].sets||[]).forEach(x=>{if(!x.reps)return;const kg=+x.kg||0,r=+x.reps;const b=best[id];if(!b||kg>b.kg||(kg===b.kg&&r>b.r))best[id]={kg,r,d:k.slice(0,10),nom:s.ex[id].nom}})}});
+  return best;
+}
+const exName=id=>{for(const t of ['A','B'])for(const e of PROG[t].ex)if(e.id===id)return e.n;for(const u in PROG.C.perso)for(const e of PROG.C.perso[u].ex)if(e.id===id)return e.n;return id};
+function renderSuivi(){
+  const ms=[...S.mesures].sort((a,b)=>a.date<b.date?1:-1);
+  const pw=Object.keys(S.daily).filter(d=>S.daily[d].poids).sort().slice(-14);
+  const rec=records();
+  return `<h1>Suivi</h1>
+  <div class="card"><b>Nouvelle mesure</b> <span class="mut">(1 fois par mois, le matin, même méthode)</span>
+  <div class="row" style="margin-top:8px">${[['date','Date','date'],['poids','Poids kg'],['brasR','Bras relâché'],['brasC','Bras contracté'],['poitrine','Poitrine'],['taille','Tour de taille']].map(([f,l,t])=>`<label style="flex:1 1 45%">${l}<input id="m_${f}" ${t?'type="date" value="'+today()+'"':'inputmode="decimal"'}></label>`).join('')}</div>
+  <button class="pri" id="madd" style="margin-top:10px;width:100%">Enregistrer la mesure</button></div>
+  <div class="card"><b>Historique des mesures</b><table><tr><th>Date</th><th>Kg</th><th>Bras</th><th>Poitr.</th><th>Taille</th><th></th></tr>
+  ${ms.map(m=>`<tr><td>${fmtD(m.date)}</td><td>${m.poids||'—'}</td><td>${m.brasR||'—'}/${m.brasC||'—'}</td><td>${m.poitrine||'—'}</td><td>${m.taille||'—'}</td><td><button class="sm" data-del="${m.date}">✕</button></td></tr>`).join('')}</table></div>
+  <div class="card"><b>Poids du matin (14 derniers)</b><div class="mut" style="margin-top:6px">${pw.length?pw.map(d=>fmtD(d)+' : '+S.daily[d].poids).join(' · '):'Note ton poids dans l’onglet Repas.'}</div></div>
+  <div class="card"><b>Records 🏆</b><table>${Object.keys(rec).map(id=>`<tr><td>${esc(rec[id].nom||exName(id))}</td><td><b>${rec[id].kg?rec[id].kg+' kg × ':''}${rec[id].r}</b></td><td class="mut">${fmtD(rec[id].d)}</td></tr>`).join('')||'<tr><td class="mut">Pas encore de séance notée.</td></tr>'}</table></div>`;
+}
+function bindSuivi(){
+  document.getElementById('madd').onclick=()=>{const m={};['date','poids','brasR','brasC','poitrine','taille'].forEach(f=>m[f]=document.getElementById('m_'+f).value.replace(',','.'));
+    if(!m.date)return; S.mesures=S.mesures.filter(x=>x.date!==m.date);S.mesures.push(m);save();toast('Mesure enregistrée');render()};
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(confirm('Supprimer cette mesure ?')){S.mesures=S.mesures.filter(x=>x.date!==b.dataset.del);save();render()}});
+}
+
+// ---------- Bilan ----------
+function prevMonthKey(){const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return today(d).slice(0,7)}
+function bilan(mk){
+  const ses=Object.keys(S.sessions).filter(k=>k.startsWith(mk)&&S.sessions[k].done).sort();
+  const cnt=t=>ses.filter(k=>k.endsWith('_'+t)).length;
+  const weeks=new Set(Object.keys(S.sessions).filter(k=>k.startsWith(mk)).map(k=>weekStart(k.slice(0,10))));
+  const full=[...weeks].filter(w=>['A','B'].every(t=>ses.some(k=>k.endsWith('_'+t)&&weekStart(k.slice(0,10))===w))).length;
+  let t=`📊 BILAN ${S.user.toUpperCase()} — ${monthName(mk)} (Bloc 1)\n\nSÉANCES : ${ses.length} faite(s) (A:${cnt('A')} · B:${cnt('B')} · C:${cnt('C')}) — semaines complètes A+B : ${full}/${weeks.size||'?'}\n`;
+  // progression par exercice
+  const first={},last={},names={};
+  ses.forEach(k=>{const s=S.sessions[k];for(const id in s.ex){if(!(s.ex[id].sets||[]).some(x=>x.reps))continue;if(!first[id])first[id]={d:k.slice(0,10),...s.ex[id]};last[id]={d:k.slice(0,10),...s.ex[id]};if(s.ex[id].nom)names[id]=s.ex[id].nom}});
+  t+=`\nCHARGES (1re → dernière séance du mois) :\n`;
+  Object.keys(first).forEach(id=>{t+=`- ${names[id]||exName(id)} : ${perfStr(first[id])}${first[id].d!==last[id].d?' → '+perfStr(last[id]):''}\n`});
+  if(!Object.keys(first).length)t+='- rien de noté\n';
+  const notes=ses.map(k=>S.sessions[k].note&&`${fmtD(k.slice(0,10))} ${k.slice(11)} : ${S.sessions[k].note}`).filter(Boolean);
+  if(notes.length)t+=`\nNOTES DE SÉANCE :\n${notes.map(n=>'- '+n).join('\n')}\n`;
+  // poids & daily
+  const days=Object.keys(S.daily).filter(d=>d.startsWith(mk));
+  const pw=days.filter(d=>+S.daily[d].poids).sort();
+  const avg=a=>a.length?(a.reduce((x,y)=>x+y,0)/a.length).toFixed(1):'—';
+  t+=`\nPOIDS : moyenne ${avg(pw.map(d=>+S.daily[d].poids))} kg (${pw.length} pesées)${pw.length>1?` · ${S.daily[pw[0]].poids} → ${S.daily[pw[pw.length-1]].poids} kg`:''}\n`;
+  const sl=days.filter(d=>+S.daily[d].sommeil).map(d=>+S.daily[d].sommeil);
+  t+=`SOMMEIL : ${avg(sl)} h en moyenne (${sl.length} nuits notées)\n`;
+  if(S.user==='Louis')t+=`CRÉATINE : ${days.filter(d=>S.daily[d].creatine).length} jours\n`;
+  else {const c=days.filter(d=>S.daily[d].creatine).length;if(c)t+=`CRÉATINE : ${c} jours\n`}
+  // mesures
+  const ms=S.mesures.filter(m=>m.date.startsWith(mk)||m.date.startsWith(nextMonth(mk)+'-0')).sort((a,b)=>a.date<b.date?-1:1);
+  t+=`\nMESURES :\n${ms.length?ms.map(m=>`- ${fmtD(m.date)} : poids ${m.poids||'?'} · bras ${m.brasR||'?'}/${m.brasC||'?'} · poitrine ${m.poitrine||'?'} · taille ${m.taille||'?'}`).join('\n'):'- aucune ce mois-ci'}\n`;
+  // nutrition
+  const md=Object.keys(S.meals).filter(d=>d.startsWith(mk)).sort();
+  const freq={};let autres=[];md.forEach(d=>{for(const id in S.meals[d]){const x=S.meals[d][id];for(const f in x.tags)if(x.tags[f])freq[f]=(freq[f]||0)+1;if(x.autre)autres.push(x.autre)}});
+  const pr=md.map(protEstimate).filter(Boolean);
+  t+=`\nNUTRITION : ${md.length} jours notés · protéines estimées ≈ ${pr.length?Math.round(pr.reduce((a,b)=>a+b,0)/pr.length):'—'} g/jour\n`;
+  t+=Object.keys(freq).length?'Fréquence : '+Object.entries(freq).sort((a,b)=>b[1]-a[1]).map(([f,n])=>FOODNAME[f].replace(/^\S+\s/,'')+' ×'+n).join(', ')+'\n':'';
+  if(autres.length)t+=`Autres : ${[...new Set(autres)].slice(0,15).join(', ')}\n`;
+  t+=`\n(Copié depuis l'appli Coach Salle — à coller à Claude)`;
+  return t;
+}
+function nextMonth(mk){const [y,m]=mk.split('-').map(Number);return m===12?(y+1)+'-01':y+'-'+String(m+1).padStart(2,'0')}
+async function copy(txt){try{await navigator.clipboard.writeText(txt)}catch(e){const a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}}
+function renderBilan(){
+  const months=[...new Set([today().slice(0,7),prevMonthKey(),...Object.keys(S.sessions).map(k=>k.slice(0,7)),...Object.keys(S.meals).map(k=>k.slice(0,7))])].sort().reverse();
+  const sel=window._mk||(new Date().getDate()<=7?prevMonthKey():today().slice(0,7));
+  return `<h1>Bilan</h1>
+  <div class="card"><label>Mois<select id="mk">${months.map(m=>`<option value="${m}" ${m===sel?'selected':''}>${monthName(m)}${S.exported[m]?' ✓':''}</option>`).join('')}</select></label>
+  <button class="pri" id="cp" style="width:100%;margin-top:10px;padding:14px">📋 Copier le bilan du mois</button>
+  <div class="mut" style="margin-top:6px">Puis colle-le dans ta conversation avec Claude.</div></div>
+  <div class="card"><pre id="pv" style="white-space:pre-wrap;font-size:13px;margin:0">${esc(bilan(sel))}</pre></div>
+  <h2>Rappel du 1er du mois</h2>
+  <div class="card"><div class="mut">Ajoute un rappel récurrent dans le calendrier du téléphone, tous les 1ers du mois à 9 h.</div>
+  <button id="ics" style="margin-top:8px;width:100%">📅 Ajouter le rappel au calendrier</button></div>
+  <h2>Sauvegarde</h2>
+  <div class="card"><div class="mut">Les données restent sur ton téléphone. Fais une sauvegarde de temps en temps.</div>
+  <div class="row" style="margin-top:8px"><button id="bk" class="sp">💾 Copier la sauvegarde</button><button id="rs" class="sp">♻️ Restaurer</button></div>
+  <div class="row" style="margin-top:8px"><span class="mut sp">Utilisateur : <b>${S.user}</b></span><button class="sm" id="sw">Changer</button></div></div>`;
+}
+function bindBilan(){
+  document.getElementById('mk').onchange=e=>{window._mk=e.target.value;render()};
+  document.getElementById('cp').onclick=async()=>{const mk=document.getElementById('mk').value;await copy(bilan(mk));S.exported[mk]=true;save();toast('Bilan copié ✅');render()};
+  document.getElementById('ics').onclick=()=>{
+    const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+1);const ds=today(d).replace(/-/g,'');
+    const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//CoachSalle//FR','BEGIN:VEVENT','UID:coachsalle-bilan-'+S.user+'@local','DTSTAMP:'+today().replace(/-/g,'')+'T000000Z',
+      'DTSTART:'+ds+'T090000','DURATION:PT15M','RRULE:FREQ=MONTHLY;BYMONTHDAY=1','SUMMARY:Coach Salle : copier le bilan du mois',
+      'DESCRIPTION:Ouvre Coach Salle > Bilan > Copier\\, puis colle-le à Claude. Pense aux mesures et aux photos !',
+      'BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Bilan Coach Salle','TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar'}));a.download='rappel-bilan-coach-salle.ics';document.body.appendChild(a);a.click();a.remove();};
+  document.getElementById('bk').onclick=async()=>{await copy(JSON.stringify(S));toast('Sauvegarde copiée — colle-la dans tes Notes')};
+  document.getElementById('rs').onclick=()=>{const t=prompt('Colle ta sauvegarde ici :');if(!t)return;try{const x=JSON.parse(t);if(!x.sessions)throw 0;if(confirm('Remplacer toutes les données actuelles ?')){S=x;save();render();toast('Restauré ✅')}}catch(e){alert('Sauvegarde invalide')}};
+  document.getElementById('sw').onclick=()=>{if(confirm('Changer d’utilisateur ? (les données restent)')){S.user=null;save();render()}};
+}
+
+// ---------- Shell ----------
+const TABS=[['seance','🏋️','Séance'],['repas','🍽️','Repas'],['suivi','📈','Suivi'],['bilan','📋','Bilan']];
+function render(){
+  const app=document.getElementById('app'),nav=document.getElementById('nav');
+  if(!S.user){nav.innerHTML='';app.innerHTML=`<h1 style="margin-top:40px">Coach Salle 💪</h1><p class="mut">C'est qui sur ce téléphone ?</p>
+    <button class="pri" data-u="Louis" style="width:100%;padding:16px;margin:8px 0">Louis</button><button class="pri" data-u="Jules" style="width:100%;padding:16px">Jules</button>`;
+    app.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{S.user=b.dataset.u;if(!S.mesures.length)S.mesures=SEED[S.user].map(x=>({...x}));save();render()});return;}
+  const pmk=prevMonthKey();
+  const banner=new Date().getDate()<=7&&!S.exported[pmk]&&tab!=='bilan'?`<div class="banner"><b>📅 Nouveau mois !</b> Copie ton bilan de ${monthName(pmk)} et envoie-le à Claude. Pense aussi aux mesures et aux photos.<br><button class="pri sm" id="gob" style="margin-top:8px">Faire le bilan</button></div>`:'';
+  app.innerHTML=banner+({seance:renderSeance,repas:renderRepas,suivi:renderSuivi,bilan:renderBilan})[tab]();
+  ({seance:bindSeance,repas:bindRepas,suivi:bindSuivi,bilan:bindBilan})[tab]();
+  const g=document.getElementById('gob');if(g)g.onclick=()=>{tab='bilan';window._mk=pmk;render();scrollTo(0,0)};
+  nav.innerHTML=TABS.map(([id,ic,l])=>`<button class="${tab===id?'on':''}" data-tab="${id}"><b>${ic}</b>${l}</button>`).join('');
+  nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();scrollTo(0,0)});
+}
+render();
+if('serviceWorker' in navigator && location.protocol!=='file:') navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
