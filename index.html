@@ -336,6 +336,7 @@ function bilan(mk){
 }
 async function copy(txt){try{await navigator.clipboard.writeText(txt)}catch(e){const a=document.createElement('textarea');a.value=txt;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}}
 async function backup(){await copy(JSON.stringify(S));S.lastBackup=today();save();toast('Sauvegarde copiée — colle-la dans tes Notes 📝',3000)}
+function rappelMonths(){const c=today().slice(0,7);return new Date().getDate()>=20?[c,nextMonth(c)]:[c]}
 function renderBilan(){
   const months=[...new Set([today().slice(0,7),prevMonthKey(),...Object.keys(S.sessions).map(k=>k.slice(0,7)),...Object.keys(S.meals).map(k=>k.slice(0,7))])].sort().reverse();
   const sel=window._mk||(new Date().getDate()<=7?prevMonthKey():today().slice(0,7));
@@ -344,17 +345,10 @@ function renderBilan(){
   <button class="pri" id="cp" style="width:100%;margin-top:10px;padding:14px">📋 Copier le bilan du mois</button>
   <div class="mut" style="margin-top:6px">Puis colle-le dans ta conversation avec Claude.</div></div>
   <div class="card"><pre id="pv" style="white-space:pre-wrap;font-size:13px;margin:0">${esc(bilan(sel))}</pre></div>
-  <h2>🔔 Rappels (appli Rappels de l'iPhone)</h2>
-  <div class="card"><div class="mut">Le plus rapide : demande à <b>Siri</b>, une phrase par rappel 👇</div>
-  <table style="margin-top:6px">${[
-    ['🍽️ Repas 10 h','« Rappelle-moi tous les jours à 10 h de noter mes repas »'],
-    ['🍽️ Repas 14 h','« Rappelle-moi tous les jours à 14 h de noter mes repas »'],
-    ['🍽️ Repas 21 h 30','« Rappelle-moi tous les jours à 21 h 30 de noter mes repas »'],
-    ['🏋️ Séance','« Rappelle-moi tous les mardis à 19 h de noter ma séance » (puis pareil pour jeudi)'],
-    ['💾 Sauvegarde','« Rappelle-moi tous les dimanches à 20 h de sauvegarder Coach Salle »'],
-    ['📋 Bilan','« Rappelle-moi le 1er de chaque mois à 9 h de faire mon bilan Coach Salle »']
-  ].map(([a,b])=>`<tr><td><b>${a}</b></td><td class="mut">${b}</td></tr>`).join('')}</table>
-  <div class="mut" style="margin-top:8px">Ensuite, dans l'appli <b>Rappels</b>, touche chaque rappel → ⓘ → vérifie <b>Répéter</b> et active <b>Urgent</b> s'il est proposé : il sonnera comme une alarme.</div></div>
+  <h2>🔔 Rappels du mois</h2>
+  <div class="card"><div class="mut">Un appui = tous les rappels du mois dans le Calendrier, <b>sans répétition</b> : si vous arrêtez l'appli, ils s'arrêtent à la fin du mois.<br>• Repas : tous les jours à 10 h, 14 h, 21 h 30<br>• Séance : mardi et jeudi à 19 h<br>• Sauvegarde : dimanche à 20 h<br>• Bilan : le 1er à 9 h (et on reprogramme le mois suivant)</div>
+  ${rappelMonths().map(m=>`<a class="btn ${S.rappels?.[m]?'':'pri'}" data-rap="${m}" href="rappels/${m}.ics" style="margin-top:8px;width:100%;text-align:center">📅 Rappels de ${monthName(m)}${S.rappels?.[m]?' ✓ (déjà fait)':''}</a>`).join('')}
+  <div class="mut" style="margin-top:8px">Sur l'iPhone : appuie, puis <b>Ajouter tout</b>. Astuce : crée avant un calendrier « Coach Salle » et choisis-le, comme ça tu peux tout masquer ou supprimer d'un coup.</div></div>
   <h2>💾 Sauvegarde</h2>
   <div class="card"><div class="mut">Tout s'enregistre automatiquement dans le téléphone. Une fois par semaine, copie aussi une sauvegarde dans tes Notes : si tu supprimes l'appli ou changes de téléphone, tu récupères tout.<br>Dernière sauvegarde : <b>${S.lastBackup?fmtD(S.lastBackup):'jamais'}</b></div>
   <div class="row" style="margin-top:8px"><button id="bk" class="sp pri">💾 Copier la sauvegarde</button><button id="rs" class="sp">♻️ Restaurer</button></div>
@@ -364,6 +358,7 @@ function bindBilan(){
   document.getElementById('mk').onchange=e=>{window._mk=e.target.value;render()};
   document.getElementById('cp').onclick=async()=>{const mk=document.getElementById('mk').value;await copy(bilan(mk));S.exported[mk]=true;save();toast('Bilan copié ✅');render()};
   document.getElementById('bk').onclick=async()=>{await backup();render()};
+  document.querySelectorAll('[data-rap]').forEach(x=>x.addEventListener('click',()=>{S.rappels=S.rappels||{};S.rappels[x.dataset.rap]=true;save();setTimeout(render,500)}));
   document.getElementById('rs').onclick=()=>{const t=prompt('Colle ta sauvegarde ici :');if(!t)return;try{const x=JSON.parse(t);if(!x.sessions)throw 0;if(confirm('Remplacer toutes les données actuelles par cette sauvegarde ?')){S=x;save();render();toast('Restauré ✅')}}catch(e){alert('Sauvegarde invalide')}};
   document.getElementById('sw').onclick=()=>{if(confirm('Changer d’utilisateur ? (les données restent)')){S.user=null;save();render()}};
 }
@@ -378,10 +373,12 @@ function render(){
     app.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{S.user=b.dataset.u;if(!S.mesures.length)S.mesures=SEED[S.user].map(x=>({...x}));if(!S.lastBackup)S.lastBackup=today();save();render()});return;}
   const pmk=prevMonthKey(); let banner='';
   if(new Date().getDate()<=7&&!S.exported[pmk]&&tab!=='bilan') banner+=`<div class="banner"><b>📅 Nouveau mois !</b> Copie ton bilan de ${monthName(pmk)} et envoie-le à Claude. Pense aussi aux mesures et aux photos.<br><button class="pri sm" id="gob" style="margin-top:8px">Faire le bilan</button></div>`;
+  const cm=today().slice(0,7); if(!(S.rappels||{})[cm]&&tab!=='bilan') banner+=`<div class="banner"><b>🔔 Rappels de ${monthName(cm)}</b> pas encore programmés.<br><a class="btn pri" data-rapb="${cm}" href="rappels/${cm}.ics" style="margin-top:8px;padding:6px 10px;font-size:14px">📅 Programmer</a></div>`;
   if(hasData()&&(!S.lastBackup||daysBetween(S.lastBackup,today())>=7)) banner+=`<div class="banner"><b>💾 Sauvegarde de la semaine</b><br><span class="mut" style="color:var(--txt)">Un appui, puis colle-la dans tes Notes.</span><br><button class="pri sm" id="gobk" style="margin-top:8px">Copier la sauvegarde</button></div>`;
   app.innerHTML=`<div class="mut" id="saved" style="text-align:right;min-height:16px">${lastSaved?'✓ enregistré':''}</div>`+banner+({seance:renderSeance,repas:renderRepas,suivi:renderSuivi,bilan:renderBilan})[tab]();
   ({seance:bindSeance,repas:bindRepas,suivi:bindSuivi,bilan:bindBilan})[tab]();
   const g=document.getElementById('gob');if(g)g.onclick=()=>{tab='bilan';window._mk=pmk;render();scrollTo(0,0)};
+  document.querySelectorAll('[data-rapb]').forEach(x=>x.addEventListener('click',()=>{S.rappels=S.rappels||{};S.rappels[x.dataset.rapb]=true;save();setTimeout(render,500)}));
   const gb=document.getElementById('gobk');if(gb)gb.onclick=async()=>{await backup();render()};
   nav.innerHTML=TABS.map(([id,ic,l])=>`<button class="${tab===id?'on':''}" data-tab="${id}"><b>${ic}</b>${l}</button>`).join('');
   nav.querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;render();scrollTo(0,0)});
