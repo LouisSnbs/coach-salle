@@ -1,0 +1,90 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//CoachSalle//FR
+CALSCALE:GREGORIAN
+X-WR-CALNAME:Coach Salle
+BEGIN:VEVENT
+UID:coachsalle-repas-100000@louissnbs.github.io
+DTSTAMP:20261201T120000Z
+DTSTART:20261202T100000
+DURATION:PT10M
+RRULE:FREQ=DAILY
+SUMMARY:🍽️ Coach Salle : note tes repas
+DESCRIPTION:Ouvre Coach Salle > Repas et coche ce que tu as mangé.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:🍽️ Coach Salle : note tes repas
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:coachsalle-repas-140000@louissnbs.github.io
+DTSTAMP:20261201T120000Z
+DTSTART:20261202T140000
+DURATION:PT10M
+RRULE:FREQ=DAILY
+SUMMARY:🍽️ Coach Salle : note tes repas
+DESCRIPTION:Ouvre Coach Salle > Repas et coche ce que tu as mangé.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:🍽️ Coach Salle : note tes repas
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:coachsalle-repas-213000@louissnbs.github.io
+DTSTAMP:20261201T120000Z
+DTSTART:20261202T213000
+DURATION:PT10M
+RRULE:FREQ=DAILY
+SUMMARY:🍽️ Coach Salle : note tes repas
+DESCRIPTION:Ouvre Coach Salle > Repas et coche ce que tu as mangé.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:🍽️ Coach Salle : note tes repas
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:coachsalle-seance@louissnbs.github.io
+DTSTAMP:20261201T120000Z
+DTSTART:20261203T190000
+DURATION:PT10M
+RRULE:FREQ=WEEKLY;BYDAY=TU,TH
+SUMMARY:🏋️ Coach Salle : note ta séance
+DESCRIPTION:Ouvre Coach Salle > Séance\, note charges et reps\, puis valide la séance.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:🏋️ Coach Salle : note ta séance
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:coachsalle-sauvegarde@louissnbs.github.io
+DTSTAMP:20261201T120000Z
+DTSTART:20261206T200000
+DURATION:PT10M
+RRULE:FREQ=WEEKLY;BYDAY=SU
+SUMMARY:💾 Coach Salle : sauvegarde de la semaine
+DESCRIPTION:Ouvre Coach Salle > Bilan > Copier la sauvegarde\, puis colle-la dans tes Notes.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:💾 Coach Salle : sauvegarde de la semaine
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:coachsalle-bilan@louissnbs.github.io
+DTSTAMP:20261201T120000Z
+DTSTART:20270101T090000
+DURATION:PT10M
+RRULE:FREQ=MONTHLY;BYMONTHDAY=1
+SUMMARY:📋 Coach Salle : copie ton bilan du mois
+DESCRIPTION:Ouvre Coach Salle > Bilan > Copier le bilan\, puis colle-le à Claude avec mesures et photos.
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:📋 Coach Salle : copie ton bilan du mois
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR
