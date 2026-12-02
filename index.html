@@ -115,7 +115,39 @@ const FOODNAME = Object.fromEntries(FOOD.flatMap(c=>c.items.map(i=>[i[0],i[1]]))
 // ---------- Données ----------
 const KEY='coachSalle.v1';
 const SEED = {Louis:[],Jules:[]};
-const GROUPES=['Pecs','Dos','Épaules','Biceps','Triceps','Jambes','Abdos','Cardio','Foot','Autre'];
+const GROUPES=['Pecs','Dos','Épaules','Biceps','Triceps','Jambes','Abdos','Course','Cardio','Foot','Autre'];
+// Bibliothèque : [nom, groupe, base(1)/isolation(0), poids du corps (lest possible)]
+const LIB=[
+ ['Développé couché barre','Pecs',1],['Développé couché haltères','Pecs',1],['Développé incliné barre','Pecs',1],['Développé incliné haltères','Pecs',1],
+ ['Développé couché machine','Pecs',1],['Développé incliné machine','Pecs',1],['Dips (buste penché)','Pecs',1,1],['Pompes','Pecs',1,1],
+ ['Écarté poulie vis-à-vis','Pecs',0],['Pec deck','Pecs',0],['Écarté haltères incliné','Pecs',0],['Écarté poulie basse (haut des pecs)','Pecs',0],
+ ['Tractions prise neutre','Dos',1,1],['Tractions assistées machine','Dos',1],['Tirage vertical prise large','Dos',1],['Tirage vertical prise serrée','Dos',1],
+ ['Rowing poulie basse','Dos',1],['Rowing haltère un bras','Dos',1],['Rowing barre','Dos',1],['Rowing machine','Dos',1],
+ ['Pull-over poulie','Dos',0],['Tirage bras tendus poulie','Dos',0],['Extension lombaires','Dos',0,1],
+ ['Développé épaules haltères assis','Épaules',1],['Développé militaire barre','Épaules',1],['Développé épaules machine','Épaules',1],
+ ['Élévations latérales haltères','Épaules',0],['Élévations latérales poulie','Épaules',0],['Élévations latérales machine','Épaules',0],
+ ['Face pull','Épaules',0],['Oiseau haltères','Épaules',0],['Reverse pec deck (arrière d\'épaule)','Épaules',0],['Élévations frontales','Épaules',0],
+ ['Curl barre EZ','Biceps',1],['Curl haltères','Biceps',1],['Curl incliné haltères','Biceps',0],['Curl marteau','Biceps',0],
+ ['Curl pupitre','Biceps',0],['Curl poulie','Biceps',0],['Curl concentré','Biceps',0],
+ ['Dips (buste droit)','Triceps',1,1],['Barre au front','Triceps',1],['Développé couché prise serrée','Triceps',1],
+ ['Extension triceps poulie','Triceps',0],['Extension triceps corde','Triceps',0],['Extension triceps au-dessus de la tête poulie','Triceps',0],['Kickback haltère','Triceps',0],
+ ['Squat barre','Jambes',1],['Presse à cuisses','Jambes',1],['Squat goblet haltère','Jambes',1],['Fentes haltères','Jambes',1],
+ ['Soulevé de terre roumain','Jambes',1],['Hack squat machine','Jambes',1],['Leg extension','Jambes',0],['Leg curl','Jambes',0],
+ ['Hip thrust','Jambes',1],['Mollets debout machine','Jambes',0],['Mollets à la presse','Jambes',0],
+ ['Crunch poulie','Abdos',0],['Relevés de jambes suspendu','Abdos',0,1],['Gainage','Abdos',0,1],['Crunch machine','Abdos',0],['Rotation buste poulie (woodchopper)','Abdos',0],['Roue abdominale','Abdos',0,1]
+].map(([n,g,b,bw])=>({n,g,base:!!b,bw:!!bw}));
+const LIBG=['Pecs','Dos','Épaules','Biceps','Triceps','Jambes','Abdos'];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const genPrescr=x=>x.g==='Abdos'?{s:3,r:'12-20',rest:'60 s'}:x.base?{s:x.g==='Biceps'||x.g==='Triceps'?3:4,r:x.bw?'6-12':'6-10',rest:'2 min'}:{s:3,r:'10-15',rest:'60-90 s'};
+function genSession(groups,minutes){
+  const n={30:4,45:5,60:6,75:7}[minutes]||5; const gs=groups.filter(g=>LIBG.includes(g)); if(!gs.length) return [];
+  const used=new Set(), out=[];
+  const pick=(g,base)=>{const c=shuffle(LIB.filter(x=>x.g===g&&(base===null||x.base===base)&&!used.has(x.n)));return c[0]};
+  const big=gs.filter(g=>!['Biceps','Triceps','Abdos'].includes(g)); const order=[...big,...gs.filter(g=>!big.includes(g))];
+  order.forEach(g=>{if(out.length<n){const x=pick(g,true)||pick(g,null);if(x){used.add(x.n);out.push(x)}}});
+  let i=0,guard=0; while(out.length<n&&guard++<50){const g=order[i++%order.length];const x=pick(g,false)||pick(g,null);if(x){used.add(x.n);out.push(x)}}
+  const rank=x=>(x.base?0:1)*10+order.indexOf(x.g); return out.sort((a,b)=>rank(a)-rank(b));
+}
 let S = JSON.parse(localStorage.getItem(KEY)||'null') || {user:null,sessions:{},meals:{},daily:{},mesures:[],exported:{}};
 let lastSaved=null;
 function save(){
@@ -167,7 +199,7 @@ function exCard(ex, e, curKey){
   const nameEditable=ex.libre||ex.free;
   return `<div class="card" data-card="${ex.id}">
     <div class="row">${nameEditable?`<input list="exnames" placeholder="Nom de l'exercice" data-nom="${ex.id}" value="${esc(e.nom||'')}" class="sp">`:`<h3 class="sp">${esc(ex.n)}</h3>`}
-    <a href="${yt(nameEditable?(e.nom||'musculation'):ex.n)}" target="_blank" rel="noopener">🎥</a>${ex.free?`<button class="sm" data-rmex="${ex.id}">✕</button>`:''}</div>
+    <a href="${yt(nameEditable?(e.nom||'musculation'):ex.n)}" target="_blank" rel="noopener">🎥</a>${ex.gen?`<button class="sm" data-swap="${ex.id}" title="Changer d'exercice">🔀</button>`:''}${ex.free?`<button class="sm" data-rmex="${ex.id}">✕</button>`:''}</div>
     <div class="row mut" style="margin-top:4px">${ex.r?`<span class="tag">${ex.s} × ${ex.r}</span>`:''}${up?'<span class="tag up">⬆️ monte la charge</span>':''}${rec?'<span class="tag up">🏆 record</span>':''}</div>
     ${ex.note?`<div class="mut" style="margin-top:4px">${esc(ex.note)}</div>`:''}
     ${lp?`<div class="row" style="margin-top:6px"><span class="mut sp">Dernière fois (${fmtD(lp.date)}) : ${esc(perfStr(lp.sets))}</span><button class="sm" data-same="${ex.id}">↺ Mêmes charges</button></div>`:''}
@@ -195,7 +227,14 @@ function renderSeance(){
     const xs=xKeys(curDate);
     h+=`<h2>➕ Séance en plus</h2><div class="row">${xs.map((x,i)=>`<button class="sm ${typeOf(x)===curType?'pri':''}" data-x="${typeOf(x)}">n°${i+1}</button>`).join('')}${xs.includes(k)||!xs.length?'':`<button class="sm pri">n°${xs.length+1}</button>`}<button class="sm" id="xnew">+ Nouvelle</button></div>
     <div class="card"><b>Qu'est-ce que tu as travaillé ?</b><div class="chips">${GROUPES.map(g=>`<button class="chip ${(ses.groupes||{})[g]?'on':''}" data-g="${g}">${g}</button>`).join('')}</div></div>`;
-    (ses.order||[]).forEach(id=>{h+=exCard({id,s:3,free:true},ses.ex[id]||{},k)});
+    const sg=GROUPES.filter(g=>(ses.groupes||{})[g]&&LIBG.includes(g));
+    h+=`<div class="card"><b>🎲 Générer une séance</b><div class="mut" style="margin-top:4px">${sg.length?'Muscles : '+sg.join(', '):'Coche d\'abord les muscles à travailler ci-dessus.'}</div>
+    <div class="row" style="margin-top:8px"><select id="gdur" class="sp">${[30,45,60,75].map(m=>`<option value="${m}" ${(ses.dur||45)==m?'selected':''}>${m} min</option>`).join('')}</select><button class="pri" id="ggo" ${sg.length?'':'disabled'}>Générer</button></div>
+    <div class="mut" style="margin-top:6px">Base lourde d'abord, isolation ensuite. 🔀 pour changer un exo (machine prise…).</div></div>`;
+    if((ses.groupes||{}).Course){const c=ses.course||{};const pace=+c.km&&+c.min?(()=>{const p=c.min/c.km;return Math.floor(p)+':'+String(Math.round((p%1)*60)).padStart(2,'0')+' /km'})():'';
+      h+=`<div class="card"><b>🏃 Course à pied</b><div class="row" style="margin-top:8px"><label class="sp">Distance (km)<input inputmode="decimal" data-course="km" value="${esc(c.km||'')}"></label><label class="sp">Durée (min)<input inputmode="decimal" data-course="min" value="${esc(c.min||'')}"></label></div>
+      <div class="mut" style="margin-top:6px">${pace?'Allure : <b style="color:var(--acc)">'+pace+'</b>':'L\'allure se calcule toute seule.'}</div></div>`;}
+    (ses.order||[]).forEach(id=>{const e=ses.ex[id]||{};const g=e.gen||{};h+=exCard({id,s:g.s||3,r:g.r||'',note:g.rest?'Repos '+g.rest:'',bw:!!g.bw,free:true,gen:!!e.gen},e,k)});
     h+=`<button id="xadd" style="width:100%;margin:6px 0">+ Ajouter un exercice (facultatif)</button>`;
   } else {
     const info = curType==='C'?PROG.C.perso[S.user].info:'';
@@ -217,6 +256,16 @@ function bindSeance(){
   document.getElementById('sd').onchange=e=>{curDate=e.target.value||today();if(isX(curType))curType='X1';render()};
   document.querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{curType=b.dataset.x;render()});
   const xn=document.getElementById('xnew'); if(xn) xn.onclick=()=>{const xs=xKeys(curDate);const max=Math.max(0,...xs.map(x=>+x.slice(12)));curType='X'+(max+1);render()};
+  const gg=document.getElementById('ggo'); if(gg) gg.onclick=()=>{const s=get();const dur=+document.getElementById('gdur').value;s.dur=dur;
+    const groups=GROUPES.filter(g=>(s.groupes||{})[g]);const list=genSession(groups,dur);if(!list.length)return;
+    const hasData=(s.order||[]).some(id=>(s.ex[id]?.sets||[]).some(x=>x.reps||x.kg));if(hasData&&!confirm('Remplacer les exercices déjà notés ?'))return;
+    s.order=[];s.ex={};list.forEach((x,i)=>{const id='g'+Date.now().toString(36)+i;const pr=genPrescr(x);s.order.push(id);s.ex[id]={nom:x.n,sets:[],gen:{...pr,bw:x.bw,g:x.g,base:x.base}}});
+    save();toast(list.length+' exercices — bonne séance 💪');rerender()};
+  document.querySelectorAll('[data-swap]').forEach(b=>b.onclick=()=>{const s=get();const e=s.ex[b.dataset.swap];if(!e?.gen)return;const names=new Set(Object.values(s.ex).map(x=>x.nom));
+    const c=shuffle(LIB.filter(x=>x.g===e.gen.g&&x.base===e.gen.base&&!names.has(x.n)));const alt=c[0]||shuffle(LIB.filter(x=>x.g===e.gen.g&&!names.has(x.n)))[0];if(!alt)return toast('Pas d\'autre exercice dispo');
+    e.nom=alt.n;e.sets=[];e.gen={...genPrescr(alt),bw:alt.bw,g:alt.g,base:alt.base};save();rerender()});
+  document.querySelectorAll('[data-course]').forEach(i=>i.oninput=()=>{const s=get();s.course=s.course||{};s.course[i.dataset.course]=i.value.replace(',','.');save()});
+  document.querySelectorAll('[data-course]').forEach(i=>i.onchange=()=>rerender());
   const xa=document.getElementById('xadd'); if(xa) xa.onclick=()=>{const s=get();s.order=s.order||[];const id='x'+Date.now().toString(36);s.order.push(id);s.ex[id]={sets:[{},{},{}],nom:''};save();rerender();setTimeout(()=>document.querySelector(`[data-nom="${id}"]`)?.focus(),50)};
   document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const s=get();s.groupes=s.groupes||{};s.groupes[b.dataset.g]=!s.groupes[b.dataset.g];save();rerender()});
   document.querySelectorAll('[data-rmex]').forEach(b=>b.onclick=()=>{if(!confirm('Retirer cet exercice ?'))return;const s=get();s.order=(s.order||[]).filter(x=>x!==b.dataset.rmex);delete s.ex[b.dataset.rmex];save();rerender()});
@@ -306,6 +355,8 @@ function bilan(mk){
   const weeks=new Set(Object.keys(S.sessions).filter(k=>k.startsWith(mk)).map(k=>weekStart(k.slice(0,10))));
   const full=[...weeks].filter(w=>['A','B'].every(t=>ses.some(k=>typeOf(k)===t&&weekStart(k.slice(0,10))===w))).length;
   let t=`📊 BILAN ${S.user.toUpperCase()} — ${monthName(mk)} (Bloc 1)\n\nSÉANCES : ${ses.length} faite(s) (A:${cnt('A')} · B:${cnt('B')} · C:${cnt('C')} · en plus:${nx.length}) — semaines complètes A+B : ${full}/${weeks.size||'?'}\n`;
+  const runs=ses.map(k=>S.sessions[k].course).filter(c=>c&&+c.km);
+  if(runs.length){const km=runs.reduce((a,c)=>a+ +c.km,0);const mn=runs.reduce((a,c)=>a+(+c.min||0),0);t+=`COURSE À PIED : ${runs.length} sortie(s), ${km.toFixed(1)} km${mn?`, ${Math.round(mn)} min (allure moy. ${Math.floor(mn/km)}:${String(Math.round(((mn/km)%1)*60)).padStart(2,'0')} /km)`:''}\n`}
   if(nx.length){const g={};nx.forEach(k=>Object.keys(S.sessions[k].groupes||{}).forEach(x=>{if(S.sessions[k].groupes[x])g[x]=(g[x]||0)+1}));t+=`Séances en plus : ${nx.map(k=>fmtD(k.slice(0,10))).join(', ')}${Object.keys(g).length?' — travaillé : '+Object.entries(g).map(([a,b])=>a+' ×'+b).join(', '):''}\n`}
   const first={},last={};
   ses.forEach(k=>{const s=S.sessions[k];for(const id in s.ex){const e=s.ex[id];if(!(e.sets||[]).some(x=>x.reps))continue;const mk2=matchKey(id,e.nom);const v={d:k.slice(0,10),sets:e.sets,name:displayName(id,e.nom)};if(!first[mk2])first[mk2]=v;last[mk2]=v}});
