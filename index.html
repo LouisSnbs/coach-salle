@@ -398,28 +398,44 @@ function bindSeance(){
 }
 
 // ---------- Repas ----------
-function protEstimate(day){
-  let p=0; const m=S.meals[day]||{};
-  for(const id in m){const x=m[id];const t=x.tags||{},q=x.qty||{};
-    if(t.viande)p+=(+q.viande||120)*0.25; if(t.poisson)p+=(+q.poisson||120)*0.22;
-    if(t.oeufs)p+=(+q.oeufs||2)*6.5; if(t.laitage)p+=8; if(t.whey)p+=(+q.whey||1)*24;
-    if(t.pates)p+=(+q.pates||250)*0.05; if(t.riz)p+=(+q.riz||250)*0.027; if(t.pain)p+=5; if(t.cereales)p+=6;}
-  return Math.round(p);
-}
+// [protéines par unité, kcal par unité, quantité par défaut] — unité = g, œuf, dose ou portion
+const NUT={viande:[.25,2,120],poisson:[.22,1.5,120],oeufs:[6.5,75,2],laitage:[8,120,1],whey:[24,120,1],riz:[.027,1.3,250],pates:[.05,1.5,250],pdt:[.02,.8,250],pain:[5,200,1],cereales:[6,230,1],legumes:[2,50,1],fruits:[1,80,1],gras:[5,150,1],sucre:[3,250,1],fastfood:[30,900,1]};
+function nutri(day){let p=0,k=0;const m=S.meals[day]||{};
+  for(const id in m){const x=m[id];const t=x.tags||{},q=x.qty||{};for(const f in t){if(!t[f]||!NUT[f])continue;const [pp,kk,d]=NUT[f];const n=+q[f]||d;p+=n*pp;k+=n*kk}}
+  return {p:Math.round(p),k:Math.round(k/10)*10}}
+const protEstimate=day=>nutri(day).p;
+const BODY={Louis:{h:190,a:20,sx:'H',w:67,plus:300,pk:1.8},Jules:{h:190,a:20,sx:'H',w:77,plus:300,pk:1.8},Axelle:{h:170,a:18,sx:'F',w:60,plus:0,pk:1.4}};
+function curWeight(){const d=Object.keys(S.daily).filter(x=>+S.daily[x].poids).sort().pop();if(d)return +S.daily[d].poids;
+  const m=S.mesures.filter(x=>+x.poids).sort((a,b)=>a.date<b.date?-1:1).pop();if(m)return +m.poids;return +(S.profil||{}).poids||(BODY[S.user]||BODY.Louis).w}
+function targets(){const b=BODY[S.user]||BODY.Louis;const p=S.user==='Axelle'?S.profil||{}:{};const h=+p.taille||b.h,a=+p.age||b.a,w=curWeight();
+  const bmr=10*w+6.25*h-5*a+(b.sx==='H'?5:-161);const act=S.user==='Axelle'?1.5+0.05*Math.max(0,(+p.seances||3)-2):1.55;
+  return {w,kcal:Math.round((bmr*act+b.plus)/50)*50,prot:Math.round(w*b.pk/5)*5}}
+function conseils(n,T){const out=[];const dp=T.prot-n.p,dk=T.kcal-n.k;
+  if(dp>15)out.push(`🥩 Il te manque ≈ <b>${Math.round(dp/5)*5} g de protéines</b> : par ex. ${dp>45?'150 g de poulet + 2 œufs':dp>25?'120 g de viande ou de poisson':'2 œufs, ou 1 skyr / fromage blanc'}${S.user==='Axelle'?'':', ou 1 whey (≈ 24 g)'}.`);
+  else out.push('✅ Protéines OK.');
+  if(dk>300)out.push(`⚡ Il te reste ≈ <b>${Math.round(dk/50)*50} kcal</b> : ${dk>1500?'encore 2 vrais repas + une collation':dk>900?'un vrai repas (féculents + viande/poisson + légumes)':dk>500?'une assiette de pâtes ou de riz (≈ 350-400 kcal) + un fruit':'une collation : banane + poignée d\'amandes, ou 2 tartines'}.`);
+  else if(dk<-300)out.push(`⚡ ≈ ${Math.round(-dk/50)*50} kcal au-dessus de l'objectif : ${S.user==='Axelle'?'pas grave, c\'est la moyenne de la semaine qui compte.':'ok pour la prise de masse si ça ne devient pas une habitude.'}`);
+  else out.push('✅ Calories dans la cible.');
+  return out}
 function renderRepas(){
   const day=S.daily[mealDate]||{}; const m=S.meals[mealDate]||{};
   let h=`<div class="row"><h1 class="sp">Repas</h1><input type="date" id="md" value="${mealDate}" style="width:auto"></div>
   <div class="card">${S.user==='Axelle'?'':`<div class="row"><label class="row sp"><input type="checkbox" id="crea" ${day.creatine?'checked':''}> Créatine prise</label></div>`}
   <div class="row" style="margin-top:8px"><label class="sp">Poids du matin (kg)<input inputmode="decimal" id="pm" value="${esc(day.poids||'')}"></label>
   <label class="sp">Sommeil (h)<input inputmode="decimal" id="sl" value="${esc(day.sommeil||'')}"></label></div></div>
-  <div class="card"><div class="row"><b class="sp">Protéines du jour (estimation)</b><b style="color:var(--acc)">≈ ${protEstimate(mealDate)} g</b></div><div class="mut">Objectif : ${S.user==='Louis'?'120-140 g':S.user==='Axelle'?'≈ 1,4 g × ton poids (et des féculents les jours de course)':'≈ 1,8 g × ton poids'}. Mets les grammes si tu les connais, sinon une portion moyenne est comptée.</div></div>`;
+  `;{const n=nutri(mealDate),T=targets();const bar=(v,mx)=>`<div style="height:8px;background:var(--card2);border-radius:99px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${Math.min(100,v/mx*100)}%;background:${v>mx*1.15?'var(--warn)':'var(--acc)'}"></div></div>`;
+  h+=`<div class="card"><b>${mealDate===today()?'Aujourd\'hui':fmtD(mealDate)} (estimation)</b>
+  <div class="row" style="margin-top:8px"><span class="sp">🥩 Protéines</span><b>≈ ${n.p} / ${T.prot} g</b></div>${bar(n.p,T.prot)}
+  <div class="row" style="margin-top:8px"><span class="sp">⚡ Calories</span><b>≈ ${n.k} / ${T.kcal} kcal</b></div>${bar(n.k,T.kcal)}
+  <div style="margin-top:10px;font-size:14px;line-height:1.5">${conseils(n,T).join('<br>')}</div>
+  <div class="mut" style="margin-top:8px">Objectif calculé avec ${T.w} kg ${S.user==='Axelle'?'(entretien + course ; féculents à chaque repas les jours de course)':'(prise de masse : entretien + 300 kcal)'}. Sans grammes, une portion moyenne est comptée (pâtes/riz : poids cuit). L'huile de cuisson et « Autre » ne sont pas comptés : regarde surtout la tendance.</div></div>`;}
   MEALS.forEach(([id,lab])=>{const x=m[id]||{};const t=x.tags||{};const n=Object.values(t).filter(Boolean).length+(x.autre?1:0);
     h+=`<details class="card" ${n||id==='dej'?'open':''}><summary><div class="row"><span class="sp">${lab}</span><span class="mut">${n?n+' coché(s)':'—'}</span></div></summary>`;
     FOOD.forEach(c=>{h+=`<div class="mut" style="margin-top:8px">${c.cat}</div><div class="chips">${c.items.map(([fid,fl])=>`<button class="chip ${t[fid]?'on':''}" data-m="${id}" data-food="${fid}">${fl}</button>`).join('')}</div>`;
       const qs=c.items.filter(([fid,,u])=>u&&t[fid]); if(qs.length) h+=`<div class="qty">${qs.map(([fid,fl,u])=>`<label>${fl.split(' ')[0]} <input inputmode="decimal" data-m="${id}" data-q="${fid}" value="${esc((x.qty||{})[fid]||'')}" placeholder="opt."> ${u}</label>`).join('')}</div>`;});
     h+=`<input placeholder="Autre (ex : kebab, smoothie…)" data-m="${id}" data-autre value="${esc(x.autre||'')}" style="margin-top:6px"></details>`;});
   const recent=Object.keys(S.meals).filter(d=>Object.values(S.meals[d]).some(x=>Object.values(x.tags||{}).some(Boolean)||x.autre)).sort().reverse().slice(0,7);
-  if(recent.length) h+=`<h2>Jours notés</h2><div class="card">${recent.map(d=>`<div class="row"><span class="sp">${fmtD(d)}</span><span class="mut">≈ ${protEstimate(d)} g protéines</span></div>`).join('')}</div>`;
+  if(recent.length) h+=`<h2>Jours notés</h2><div class="card">${recent.map(d=>`<div class="row"><span class="sp">${fmtD(d)}</span><span class="mut">≈ ${nutri(d).p} g prot. · ${nutri(d).k} kcal</span></div>`).join('')}</div>`;
   return h;
 }
 function bindRepas(){
@@ -507,7 +523,8 @@ function bilan(mk){
   const md=Object.keys(S.meals).filter(d=>d.startsWith(mk)).sort();
   const freq={};let autres=[];md.forEach(d=>{for(const id in S.meals[d]){const x=S.meals[d][id];for(const f in x.tags)if(x.tags[f])freq[f]=(freq[f]||0)+1;if(x.autre)autres.push(x.autre)}});
   const pr=md.map(protEstimate).filter(Boolean);
-  t+=`\nNUTRITION : ${pr.length} jours notés · protéines estimées ≈ ${pr.length?Math.round(pr.reduce((a,b)=>a+b,0)/pr.length):'—'} g/jour\n`;
+  const kc=md.map(d=>nutri(d).k).filter(Boolean);const T=targets();
+  t+=`\nNUTRITION : ${pr.length} jours notés · protéines estimées ≈ ${pr.length?Math.round(pr.reduce((a,b)=>a+b,0)/pr.length):'—'} g/jour (objectif ${T.prot} g) · calories ≈ ${kc.length?Math.round(kc.reduce((a,b)=>a+b,0)/kc.length/10)*10:'—'} kcal/jour (objectif ${T.kcal} kcal, calculé avec ${T.w} kg)\n`;
   t+=Object.keys(freq).length?'Fréquence : '+Object.entries(freq).sort((a,b)=>b[1]-a[1]).map(([f,n])=>FOODNAME[f].replace(/^\S+\s/,'')+' ×'+n).join(', ')+'\n':'';
   if(autres.length)t+=`Autres : ${[...new Set(autres)].slice(0,15).join(', ')}\n`;
   if(S.user==='Axelle'){const hb=habitsFor(mk);t+=`\nPROFIL & HABITUDES${hb?` (réponses de ${monthName(hb._mk)})`:''} :\n`;
