@@ -271,7 +271,47 @@ const MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','
 const monthName = k => MOIS[+k.slice(5,7)-1]+' '+k.slice(0,4);
 const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function toast(m,ms=1800){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),ms)}
-function defaultType(){if(S.user==='Axelle')return 'R';const d=new Date().getDay();return d===4?'B':d===6||d===0?'C':'A'}
+// ---------- Mode maison : poids du corps, sans matériel ----------
+// [nom, groupe, reps, conseil, hors générateur]
+const HLIB=[
+ ['Pompes tempo (3 s en descente)','Pecs','8-15','Garde 1-2 reps en réserve.'],['Pompes pieds surélevés (chaise)','Pecs','8-15','Haut des pecs.'],
+ ['Pompes lestées (sac à dos chargé)','Pecs','8-12','Remplis le sac de bouteilles ou de livres.'],['Pompes larges, pause 1 s en bas','Pecs','8-15',''],
+ ['Pompes archer','Pecs','5-10','Reps par côté. Version avancée.'],['Dips entre 2 chaises solides','Pecs','8-15','Buste penché pour les pecs. Chaises bien calées.'],
+ ['Rowing inversé sous une table solide','Dos','8-15','Corps gainé, poitrine vers la table. Pieds surélevés = plus dur.'],
+ ['Rowing serviette sur une porte','Dos','10-15','Serviette autour de la poignée, porte bien fermée, tu tires vers toi.'],
+ ['Rowing un bras sac à dos','Dos','10-15','Sac chargé, main libre sur une chaise. 2 s en haut.'],['Y-T-W allongé au sol','Dos','8-12','Chaque lettre = 1 rep, tiens 2 s en haut.'],
+ ['Superman tenu 2 s','Dos','10-15',''],['Tractions (barre, portique, branche solide)','Dos','max','Seulement si tu trouves un support sûr.',1],
+ ['Pike push-up','Épaules','6-12','Fesses en l\'air, la tête descend entre les mains.'],['Pike push-up pieds sur une chaise','Épaules','5-10','Version plus dure.'],
+ ['Élévations latérales bouteilles (1,5 L)','Épaules','15-25','Lent, sans élan.'],['Oiseau bouteilles ou sac à dos','Épaules','15-20','Arrière d\'épaule.'],
+ ['Pompes diamant','Triceps','8-15',''],['Dips sur une chaise (dos à la chaise)','Triceps','10-20','Jambes tendues = plus dur.'],
+ ['Extension triceps au sol (sphinx)','Triceps','8-12','Avant-bras au sol, pousse jusqu\'aux bras tendus.'],
+ ['Curl sac à dos','Biceps','10-15','Sac chargé, 3 s en descente.'],['Curl serviette isométrique','Biceps','20-40','Secondes. Serviette bloquée sous le pied, tire fort.'],['Curl marteau bouteilles','Biceps','15-25',''],
+ ['Squat bulgare (pied arrière sur chaise)','Jambes','8-15','Reps par jambe. Sac à dos pour charger.'],['Squat tempo (3 s descente, 1 s pause)','Jambes','15-25',''],
+ ['Fentes marchées','Jambes','10-15','Reps par jambe.'],['Pistol squat assisté (main sur la porte)','Jambes','5-10','Reps par jambe.'],
+ ['Pont fessier une jambe','Jambes','10-15','Reps par jambe, 1 s en haut.'],['Leg curl serviette (sol glissant)','Jambes','8-12','Pieds sur la serviette, bassin en l\'air, ramène les talons.'],
+ ['Mollets une jambe sur une marche','Jambes','12-20','Reps par jambe.'],['Chaise contre un mur','Jambes','30-60','Secondes.'],['Squats sautés','Jambes','10-15','Réception souple.'],
+ ['Gainage planche','Abdos','30-60','Secondes.'],['Relevés de jambes au sol','Abdos','10-20',''],['Hollow hold (banane)','Abdos','20-40','Secondes.'],
+ ['Gainage latéral','Abdos','20-40','Secondes par côté.'],['Mountain climbers','Abdos','20-40','Reps par jambe.'],['Crunch lent','Abdos','15-25','']
+].map(([n,g,r,tip,opt])=>({n,g,r,tip,opt:!!opt}));
+const HFOCUS={haut:['Haut du corps',['Pecs','Dos','Épaules','Dos','Triceps','Biceps','Pecs']],bas:['Jambes + abdos',['Jambes','Jambes','Abdos','Jambes','Abdos','Jambes','Jambes']],full:['Full body',['Jambes','Pecs','Dos','Jambes','Épaules','Abdos','Dos']]};
+const homePrescr=(x,min)=>({s:min>=45?4:3,r:x.r,rest:'60-90 s',tip:x.tip,bw:true,g:x.g,home:true});
+function genHome(focus,min){const n={20:4,30:5,45:6,60:7}[min]||5;const used=new Set();const out=[];
+  HFOCUS[focus][1].slice(0,n).forEach(g=>{const x=shuffle(HLIB.filter(y=>y.g===g&&!y.opt&&!used.has(y.n)))[0];if(x){used.add(x.n);out.push(x)}});return out}
+function lastHomeFocus(before){const k=Object.keys(S.sessions).filter(x=>typeOf(x)==='M'&&S.sessions[x].done&&S.sessions[x].focus&&x<before).sort().pop();return k?{focus:S.sessions[k].focus,d:k.slice(0,10)}:null}
+function renderHome(ses,k){
+  const last=lastHomeFocus(k); const sugg=!last?'haut':last.focus==='haut'?'bas':last.focus==='bas'?'haut':'full';
+  const f=ses.focus||sugg;
+  let h=`<h2>🏠 Séance maison (poids du corps)</h2>
+  <div class="card"><b>Choisis ta séance</b>${last?`<div class="mut" style="margin-top:4px">Dernière : ${HFOCUS[last.focus][0]} le ${fmtD(last.d)} → aujourd'hui je te conseille <b style="color:var(--acc)">${HFOCUS[sugg][0]}</b>.</div>`:''}
+  <div class="chips">${Object.entries(HFOCUS).map(([id,[l]])=>`<button class="chip ${f===id?'on':''}" data-hf="${id}">${l}</button>`).join('')}</div>
+  <div class="row" style="margin-top:8px"><select id="hdur" class="sp">${[20,30,45,60].map(m=>`<option value="${m}" ${(ses.dur||30)==m?'selected':''}>${m} min</option>`).join('')}</select><button class="pri" id="hgo">Générer</button></div>
+  <div class="mut" style="margin-top:6px">Tous les jours en alternant <b>Haut</b> / <b>Jambes + abdos</b>, ou un <b>Full body</b> tous les 2 jours. 🔀 pour changer un exo.</div></div>
+  <details class="card"><summary>💡 Prendre du muscle sans matériel</summary><div class="mut" style="margin-top:6px;color:var(--txt)">• Va <b>jusqu'à 1-2 reps de l'échec</b> à chaque série : sans charge, c'est ça qui fait progresser.<br>• <b>3 s en descente</b>, pause en bas : ça remplace les kilos.<br>• Trop facile (haut de la fourchette partout) → 🔀 vers une version plus dure ou charge un <b>sac à dos</b> (bouteilles, livres) et note les kg.<br>• Repos 60-90 s. Mange comme d'habitude : même objectif calories/protéines.<br>• Douleur articulaire → tu changes d'exo et tu le notes.</div></details>`;
+  (ses.order||[]).forEach(id=>{const e=ses.ex[id]||{};const g=e.gen||{};h+=exCard({id,s:g.s||3,r:g.r||'',note:(g.tip?g.tip+' · ':'')+'Repos '+(g.rest||'60-90 s'),bw:true,home:true,free:true,gen:!!e.gen},e,k)});
+  if((ses.order||[]).length) h+=`<button id="xadd" style="width:100%;margin:6px 0">+ Ajouter un exercice</button>`;
+  return h;
+}
+function defaultType(){if(S.user==='Axelle')return 'R';{const k=Object.keys(S.sessions).filter(x=>S.sessions[x].done).sort().pop();if(k&&typeOf(k)==='M'&&daysBetween(k.slice(0,10),today())<=3)return 'M'}const d=new Date().getDay();return d===4?'B':d===6||d===0?'C':'A'}
 function weekStart(ds){const d=new Date(ds+'T12:00');const k=(d.getDay()+6)%7;d.setDate(d.getDate()-k);return today(d)}
 const daysBetween=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
 
@@ -320,18 +360,18 @@ function exCard(ex, e, curKey){
 
 // ---------- Séances ----------
 function weekDone(ds){const ws=weekStart(ds);return Object.keys(S.sessions).filter(k=>S.sessions[k].done&&weekStart(k.slice(0,10))===ws)}
-function sessionLabel(k){const t=typeOf(k);const s=S.sessions[k];if(t==='R')return '🏃 '+(s.planT||'Course')+(+(s.course||{}).km?' · '+s.course.km+' km':'');if(t==='F')return '💪 Renfo';if(!isX(t))return t;const g=Object.keys(S.sessions[k].groupes||{}).filter(x=>S.sessions[k].groupes[x]);return '➕ '+(g.join(', ')||'en plus')}
+function sessionLabel(k){const t=typeOf(k);const s=S.sessions[k];if(t==='R')return '🏃 '+(s.planT||'Course')+(+(s.course||{}).km?' · '+s.course.km+' km':'');if(t==='F')return '💪 Renfo';if(t==='M')return '🏠 '+(HFOCUS[s.focus]||['Maison'])[0];if(!isX(t))return t;const g=Object.keys(S.sessions[k].groupes||{}).filter(x=>S.sessions[k].groupes[x]);return '➕ '+(g.join(', ')||'en plus')}
 function renderSeance(){
   if(!curType) curType=defaultType();
   const k=sKey(curDate,curType); const ses=S.sessions[k]||{ex:{},done:false,note:''};
   const wd=weekDone(curDate); const has=t=>wd.some(x=>typeOf(x)===t); const nx=wd.filter(x=>isX(typeOf(x))).length;
   let h=`<div class="row"><h1 class="sp">Séance</h1><input type="date" id="sd" value="${curDate}" style="width:auto"></div>
-  <div class="seg">${(S.user==='Axelle'?[['R','🏃 Course'],['F','💪 Renfo']]:[['A','A'],['B','B'],['C','C']]).map(([t,l])=>`<button class="${t===curType?'on':''}" data-t="${t}">${l}</button>`).join('')}<button class="${isX(curType)?'on':''}" data-t="X">➕ En plus</button></div>`;
+  <div class="seg">${(S.user==='Axelle'?[['R','🏃 Course'],['F','💪 Renfo']]:[['A','A'],['B','B'],['C','C'],['M','🏠 Maison']]).map(([t,l])=>`<button class="${t===curType?'on':''}" data-t="${t}">${l}</button>`).join('')}<button class="${isX(curType)?'on':''}" data-t="X">➕ En plus</button></div>`;
   if(S.user==='Axelle'){const n=+((S.profil||{}).seances||3);const nR=wd.filter(x=>typeOf(x)==='R').length,nF=wd.filter(x=>typeOf(x)==='F').length;
     h+=`<div class="card"><div class="row"><b class="sp">Cette semaine : ${nR}/${n} course${n>1?'s':''} · renfo ${nF}</b><span class="mut">objectif : ${n} 🏃 + 1-2 💪</span></div>
     <div class="week" style="margin-top:8px">${Array.from({length:n},(_,i)=>`<div class="${i<nR?'done':''}">${i<nR?'✓ ':''}🏃 ${i+1}</div>`).join('')}<div class="${nF?'done':''}">💪 ${nF}</div><div class="${nx?'done':''}">➕ ${nx}</div></div></div>`;
   } else h+=`<div class="card"><div class="row"><b class="sp">Cette semaine : ${wd.length} séance${wd.length>1?'s':''}</b><span class="mut">objectif : A + B</span></div>
-  <div class="week" style="margin-top:8px">${['A','B','C'].map(t=>`<div class="${has(t)?'done':''}">${has(t)?'✓ ':''}${t}${t==='C'?' (opt.)':''}</div>`).join('')}<div class="${nx?'done':''}">➕ ${nx}</div></div></div>`;
+  <div class="week" style="margin-top:8px">${['A','B','C'].map(t=>`<div class="${has(t)?'done':''}">${has(t)?'✓ ':''}${t}${t==='C'?' (opt.)':''}</div>`).join('')}<div class="${has('M')?'done':''}">🏠 ${wd.filter(x=>typeOf(x)==='M').length}</div><div class="${nx?'done':''}">➕ ${nx}</div></div></div>`;
   h+=`
   <datalist id="exnames">${allNames().map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;
   if(isX(curType)){
@@ -347,6 +387,7 @@ function renderSeance(){
       <div class="mut" style="margin-top:6px">${pace?'Allure : <b style="color:var(--acc)">'+pace+'</b>':'L\'allure se calcule toute seule.'}</div></div>`;}
     (ses.order||[]).forEach(id=>{const e=ses.ex[id]||{};const g=e.gen||{};h+=exCard({id,s:g.s||3,r:g.r||'',note:g.rest?'Repos '+g.rest:'',bw:!!g.bw,free:true,gen:!!e.gen},e,k)});
     h+=`<button id="xadd" style="width:100%;margin:6px 0">+ Ajouter un exercice (facultatif)</button>`;
+  } else if(curType==='M'){ h+=renderHome(ses,k);
   } else if(curType==='R'){ h+=renderRun(ses,k);
   } else if(curType==='F'){ h+=`<h2>💪 ${RENFO.nom}</h2><p class="mut">${RENFO.info}</p>`; RENFO.ex.forEach(ex=>{h+=exCard(ex,ses.ex[ex.id]||{},k)});
   } else {
@@ -374,7 +415,14 @@ function bindSeance(){
     const hasData=(s.order||[]).some(id=>(s.ex[id]?.sets||[]).some(x=>x.reps||x.kg));if(hasData&&!confirm('Remplacer les exercices déjà notés ?'))return;
     s.order=[];s.ex={};list.forEach((x,i)=>{const id='g'+Date.now().toString(36)+i;const pr=genPrescr(x);s.order.push(id);s.ex[id]={nom:x.n,sets:[],gen:{...pr,bw:x.bw,g:x.g,base:x.base}}});
     save();toast(list.length+' exercices — bonne séance 💪');rerender()};
+  document.querySelectorAll('[data-hf]').forEach(b=>b.onclick=()=>{const s=get();s.focus=b.dataset.hf;save();rerender()});
+  const hg=document.getElementById('hgo'); if(hg) hg.onclick=()=>{const s=get();const dur=+document.getElementById('hdur').value;s.dur=dur;
+    const last=lastHomeFocus(k());s.focus=s.focus||(!last?'haut':last.focus==='haut'?'bas':last.focus==='bas'?'haut':'full');
+    const hasData=(s.order||[]).some(id=>(s.ex[id]?.sets||[]).some(x=>x.reps||x.kg));if(hasData&&!confirm('Remplacer les exercices déjà notés ?'))return;
+    const list=genHome(s.focus,dur);s.order=[];s.ex={};list.forEach((x,i)=>{const id='h'+Date.now().toString(36)+i;s.order.push(id);s.ex[id]={nom:x.n,sets:[],gen:homePrescr(x,dur)}});
+    save();toast(list.length+' exercices — au boulot 💪');rerender()};
   document.querySelectorAll('[data-swap]').forEach(b=>b.onclick=()=>{const s=get();const e=s.ex[b.dataset.swap];if(!e?.gen)return;const names=new Set(Object.values(s.ex).map(x=>x.nom));
+    if(e.gen.home){const alt=shuffle(HLIB.filter(x=>x.g===e.gen.g&&!names.has(x.n)))[0];if(!alt)return toast('Pas d\'autre exercice dispo');e.nom=alt.n;e.sets=[];e.gen=homePrescr(alt,s.dur||30);save();rerender();return}
     const c=shuffle(LIB.filter(x=>x.g===e.gen.g&&x.base===e.gen.base&&!names.has(x.n)));const alt=c[0]||shuffle(LIB.filter(x=>x.g===e.gen.g&&!names.has(x.n)))[0];if(!alt)return toast('Pas d\'autre exercice dispo');
     e.nom=alt.n;e.sets=[];e.gen={...genPrescr(alt),bw:alt.bw,g:alt.g,base:alt.base};save();rerender()});
   document.querySelectorAll('[data-course]').forEach(i=>i.oninput=()=>{const s=get();s.course=s.course||{};s.course[i.dataset.course]=i.value.replace(',','.');save()});
@@ -498,7 +546,7 @@ function bilan(mk){
     const end=mk===today().slice(0,7)?today():mk+'-28';const ok=[...weeks].filter(w=>R.filter(k=>weekStart(k.slice(0,10))===w).length>=n).length;
     t=`📊 BILAN AXELLE — ${monthName(mk)} (plan semi : semaine ${clampW(planWeek(end))}/26, course le ${fmtD(raceDate())}/${raceDate().slice(0,4)})\n\nSÉANCES : ${R.length} course(s) · ${F.length} renfo · ${nx.length} en plus — semaines avec ${n} courses : ${ok}/${weeks.size||'?'}\n`;
     R.forEach(k=>{const s=S.sessions[k],c=s.course||{};t+=`- ${fmtD(k.slice(0,10))} ${s.planT||'Course'} : ${c.km||'?'} km en ${c.min||'?'} min${paceStr(c.km,c.min)?' ('+paceStr(c.km,c.min)+')':''}${s.rpe?' — '+(RPE.find(r=>r[0]===s.rpe)||[,''])[1]:''}\n`});
-  } else t=`📊 BILAN ${S.user.toUpperCase()} — ${monthName(mk)} (Bloc 1)\n\nSÉANCES : ${ses.length} faite(s) (A:${cnt('A')} · B:${cnt('B')} · C:${cnt('C')} · en plus:${nx.length}) — semaines complètes A+B : ${full}/${weeks.size||'?'}\n`;
+  } else t=`📊 BILAN ${S.user.toUpperCase()} — ${monthName(mk)} (Bloc 1)\n\nSÉANCES : ${ses.length} faite(s) (A:${cnt('A')} · B:${cnt('B')} · C:${cnt('C')} · maison:${cnt('M')} · en plus:${nx.length}) — semaines complètes A+B : ${full}/${weeks.size||'?'}\n`;
   const runs=ses.map(k=>S.sessions[k].course).filter(c=>c&&+c.km);
   if(runs.length){const km=runs.reduce((a,c)=>a+ +c.km,0);const mn=runs.reduce((a,c)=>a+(+c.min||0),0);t+=`COURSE À PIED : ${runs.length} sortie(s), ${km.toFixed(1)} km${mn?`, ${Math.round(mn)} min (allure moy. ${paceStr(km,mn)})`:''}\n`}
   if(nx.length){const g={};nx.forEach(k=>Object.keys(S.sessions[k].groupes||{}).forEach(x=>{if(S.sessions[k].groupes[x])g[x]=(g[x]||0)+1}));t+=`Séances en plus : ${nx.map(k=>fmtD(k.slice(0,10))).join(', ')}${Object.keys(g).length?' — travaillé : '+Object.entries(g).map(([a,b])=>a+' ×'+b).join(', '):''}\n`}
